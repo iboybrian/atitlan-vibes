@@ -30,6 +30,11 @@ assert.equal(timeFilter(oneOff(SAT), 'today', SAT), true)
 assert.equal(timeFilter(oneOff('2026-11-01'), 'today', SAT), false)
 assert.equal(timeFilter(oneOff('2026-11-06'), 'week', SAT), true)
 assert.equal(timeFilter(oneOff('2026-11-07'), 'week', SAT), false)
+// The Now deck: four days, today included.
+assert.equal(timeFilter(oneOff('2026-11-03'), 'soon', SAT), true)
+assert.equal(timeFilter(oneOff('2026-11-04'), 'soon', SAT), false)
+assert.equal(timeFilter({ calendar_date: '2026-05-05', recurring_days: [2] }, 'soon', SAT), true)
+assert.equal(timeFilter({ calendar_date: '2026-05-06', recurring_days: [3] }, 'soon', SAT), false)
 // Saturday: the weekend is today and tomorrow.
 assert.equal(timeFilter(oneOff('2026-11-01'), 'weekend', SAT), true)
 assert.equal(timeFilter(oneOff('2026-11-06'), 'weekend', SAT), false)

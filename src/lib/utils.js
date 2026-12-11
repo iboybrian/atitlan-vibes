@@ -385,6 +385,7 @@ function occursBetween(event, from, to) {
  */
 export function timeFilter(event, key, today = todayInGuatemala()) {
     if (key === 'today') return occursBetween(event, today, today);
+    if (key === 'soon') return occursBetween(event, today, addDays(today, 3));
     if (key === 'week') return occursBetween(event, today, addDays(today, 6));
     if (key === 'weekend') {
         const w = weekdayOf(today);

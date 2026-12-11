@@ -51,8 +51,9 @@ export default function Home() {
     const activeVibes = vibes.filter(v => categories.includes(v))
     const feed = activeVibes.length ? inTown.filter(e => activeVibes.includes(e.category)) : inTown
     // Featured first, same as the old Home's featured section: that is the
-    // placement promotions pay for. Stable, so each half stays soonest-first.
-    const deck = [...feed.filter(e => e.is_feature), ...feed.filter(e => !e.is_feature)]
+    // placement promotions pay for, so featured skip the four-day cut
+    // the rest of the deck gets. Stable, so each half stays soonest-first.
+    const deck = [...feed.filter(e => e.is_feature), ...feed.filter(e => !e.is_feature && timeFilter(e, 'soon'))]
     const list = feed.filter(e => (!when || timeFilter(e, when)) && matchesSearch(e, query))
     const going = useGoing(deck.slice(0, 30).map(e => e.id))
 
