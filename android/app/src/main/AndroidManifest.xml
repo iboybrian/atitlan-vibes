@@ -23,11 +23,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Google sign-in runs in the system browser (Capacitor kicks external
-                 navigation out of the WebView). This scheme is how the browser hands
-                 the session back — Supabase redirects to com.atitlanvibes://auth and
-                 Android routes it here. Must match redirectTo in Auth.jsx and the
-                 Redirect URLs allow list in the Supabase dashboard. -->
+            <!-- The password-recovery email opens in the system browser (Capacitor kicks
+                 external navigation out of the WebView). This scheme is how the browser
+                 hands the session back — Supabase redirects to com.atitlanvibes://auth
+                 and Android routes it here. Must match redirectTo in Auth.jsx and the
+                 Redirect URLs allow list in the Supabase dashboard. Google sign-in no
+                 longer uses it (native Credential Manager, see lib/googleLogin.js). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -75,6 +76,15 @@
         <meta-data
             android:name="com.facebook.sdk.AdvertiserIDCollectionEnabled"
             android:value="true" />
+
+        <!-- @capgo/capacitor-social-login ships tools:node="remove" for this provider
+             (it assumes nobody uses the Facebook SDK). Without this line the merged
+             manifest loses it and Meta App Events never initialise. App manifest wins. -->
+        <provider
+            android:name="com.facebook.internal.FacebookInitProvider"
+            android:authorities="${applicationId}.FacebookInitProvider"
+            android:exported="false"
+            tools:node="replace" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

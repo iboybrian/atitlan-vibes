@@ -6,18 +6,18 @@ import './index.css'
 import App from './App.jsx'
 import { supabase } from './lib/supabase'
 import { isNative, startPushTapListener } from './lib/pushNotifications'
-import { logLogin, logSignUp } from './lib/metaEvents'
 
 // Before React mounts, for the same reason as the deep link below: a tap that
 // cold-starts the app fires while Android is still building the activity.
 // Layout claims the tap with onPushTap() once the router exists.
 startPushTapListener()
 
-// Native OAuth return leg. Google runs in the system browser, so the redirect comes
-// back through the com.atitlanvibes:// intent — never through the WebView's own URL,
-// which is why detectSessionInUrl can't see it. The client is on PKCE, so what
-// arrives is a one-shot ?code=; exchangeCodeForSession trades it for the session
-// using the code_verifier signInWithOAuth stashed in this WebView's localStorage.
+// Native return leg of the password-recovery email. The link opens in the system
+// browser, so it comes back through the com.atitlanvibes:// intent — never through
+// the WebView's own URL, which is why detectSessionInUrl can't see it. The client is
+// on PKCE, so what arrives is a one-shot ?code=; exchangeCodeForSession trades it for
+// the session using the code_verifier resetPasswordForEmail stashed in this WebView's
+// localStorage. (Google sign-in no longer comes through here: see lib/googleLogin.js.)
 if (isNative()) {
   CapacitorApp.addListener('appUrlOpen', ({ url }) => {
     // An https event link the OS routed here (App Links, see the manifest).
@@ -33,9 +33,8 @@ if (isNative()) {
     // onAuthStateChange in AuthContext takes it from here.
     supabase.auth.exchangeCodeForSession(code).then(({ data, error }) => {
       if (error) return console.error('OAuth code exchange failed:', error.message)
-      // A recovery link and a Google login arrive through the same deep link and
-      // both notify SIGNED_IN — under PKCE, PASSWORD_RECOVERY is never emitted.
-      // redirectType is the only thing that tells them apart.
+      // Under PKCE, PASSWORD_RECOVERY is never emitted — the exchange notifies a plain
+      // SIGNED_IN, and redirectType is the only thing that marks it as a recovery.
       // ponytail: full reload to hand off to the router, which lives out of reach
       // here; the listener has to be registered before React mounts or a cold
       // start from the intent misses the event entirely.
@@ -43,12 +42,6 @@ if (isNative()) {
         window.location.replace('/reset-password')
         return
       }
-      // Google gives no separate sign-up path: a first login is a sign-up. A brand-new
-      // auth user has last_sign_in_at within moments of created_at. Timestamps only.
-      const u = data?.session?.user
-      const isNew = u && Math.abs(new Date(u.last_sign_in_at) - new Date(u.created_at)) < 60000
-      if (isNew) logSignUp('google')
-      logLogin('google')
     })
   })
 }

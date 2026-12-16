@@ -9,9 +9,10 @@ import { isNative } from '../lib/pushNotifications'
 import PrivacyContent from '../components/ui/PrivacyContent'
 import { useT } from '../lib/i18n'
 import { logSignUp, logLogin } from '../lib/metaEvents'
+import { signInWithGoogle, GOOGLE_WEB_CLIENT_ID } from '../lib/googleLogin'
 
-// Temporarily hidden — flip back to true to restore Google sign-in.
-const SHOW_GOOGLE_LOGIN = false
+// Shown only once VITE_GOOGLE_WEB_CLIENT_ID is set — without it the button would fail.
+const SHOW_GOOGLE_LOGIN = !!GOOGLE_WEB_CLIENT_ID
 
 export default function Auth() {
     const t = useT()
@@ -138,29 +139,30 @@ export default function Auth() {
         setNotice(t('auth.resetSent', { email }))
     }
 
-    const handleSocialLogin = async (provider) => {
+    const handleGoogleLogin = async () => {
         // Google on the sign-up tab creates the account outright, so it needs the
         // same consent. On the log-in tab there is nothing to consent to yet.
         if (isSignUp && !acceptedPrivacy) {
             return setError(t('auth.mustAcceptPrivacy'))
         }
 
+        setLoading(true)
+        setError(null)
         try {
-            const { error } = await supabase.auth.signInWithOAuth({
-                provider: provider,
-                options: {
-                    // In the APK window.location.origin is https://localhost, which is
-                    // not in Supabase's Redirect URLs — Supabase silently falls back to
-                    // the Site URL and the user lands on the web app instead of coming
-                    // back. The custom scheme deep-links into the app; main.jsx picks
-                    // the tokens up from there.
-                    redirectTo: isNative() ? 'com.atitlanvibes://auth' : window.location.origin
-                }
-            })
+            const { data, error } = await signInWithGoogle()
             if (error) throw error
+            // Google gives no separate sign-up path: a first login is a sign-up. A brand-new
+            // auth user has last_sign_in_at within moments of created_at. Timestamps only.
+            const u = data?.user
+            if (u && Math.abs(new Date(u.last_sign_in_at) - new Date(u.created_at)) < 60000) logSignUp('google')
+            logLogin('google')
+            // The `user` effect above takes the session from here and navigates home.
         } catch (err) {
-            console.error("Social login error:", err)
+            if (err?.code === 'USER_CANCELLED') return
+            console.error('Google login error:', err)
             setError(err.message)
+        } finally {
+            setLoading(false)
         }
     }
 
@@ -333,9 +335,10 @@ export default function Auth() {
 
                         <div className="mt-6">
                             <button
-                                onClick={() => handleSocialLogin('google')}
+                                onClick={handleGoogleLogin}
+                                disabled={loading}
                                 type="button"
-                                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors shadow-sm text-sm font-medium text-gray-600 dark:text-gray-200"
+                                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white dark:bg-slate-800 border border-gray-100 dark:border-slate-700 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors shadow-sm text-sm font-medium text-gray-600 dark:text-gray-200 disabled:opacity-50"
                             >
                                 {/* Google Icon SVG */}
                                 <svg width="18" height="18" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
