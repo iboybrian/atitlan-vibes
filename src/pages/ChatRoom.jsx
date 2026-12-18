@@ -77,38 +77,29 @@ export default function ChatRoom() {
             console.log('Initializing chat for town:', townId)
 
             try {
-                // Use UPSERT to handle race conditions
-                // If chat exists, returns existing; if not, creates new
-                const { data: chatData, error } = await supabase
+                // Select first, insert only if missing: no upsert, because chats
+                // has no UPDATE policy (anyone could re-point a town's chat).
+                const findChat = () => supabase
                     .from('chats')
-                    .upsert(
-                        {
-                            town_id: parseInt(townId),
-                            type: 'town',
-                            name: `${town.name} Chat`
-                        },
-                        { onConflict: 'town_id,type' }
-                    )
-                    .select()
-                    .single()
+                    .select('*')
+                    .eq('town_id', parseInt(townId))
+                    .eq('type', 'town')
+                    .maybeSingle()
+
+                let { data: chatData, error } = await findChat()
+                if (!error && !chatData) {
+                    const { error: insertError } = await supabase.from('chats').insert({
+                        town_id: parseInt(townId),
+                        type: 'town',
+                        name: `${town.name} Chat`
+                    })
+                    // 23505: someone else created it first; just read theirs.
+                    if (insertError && insertError.code !== '23505') error = insertError
+                    else ({ data: chatData, error } = await findChat())
+                }
 
                 if (error) {
-                    // Handle PGRST116 (multiple rows returned) - shouldn't happen with unique constraint
-                    if (error.code === 'PGRST116') {
-                        console.warn('Multiple chats found, fetching first one')
-                        const { data: fallback } = await supabase
-                            .from('chats')
-                            .select('*')
-                            .eq('town_id', townId)
-                            .eq('type', 'town')
-                            .limit(1)
-
-                        if (fallback && fallback[0]) {
-                            setChat(fallback[0])
-                        }
-                    } else {
-                        console.error('Chat init error:', error)
-                    }
+                    console.error('Chat init error:', error)
                     return
                 }
 
