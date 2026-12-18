@@ -1,17 +1,16 @@
 
 import { X, User, Settings, Info, LogOut, Shield, ClipboardCheck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useT } from '../../lib/i18n'
 
 export default function Sidebar({ isOpen, onClose }) {
     const t = useT()
-    const { user, isAdmin } = useAuth()
+    const { user, isAdmin, signOut } = useAuth()
     const navigate = useNavigate()
 
     const handleLogout = async () => {
-        await supabase.auth.signOut()
+        await signOut()
         onClose()
         navigate('/')
     }

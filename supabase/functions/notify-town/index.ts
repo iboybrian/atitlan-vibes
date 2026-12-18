@@ -34,6 +34,7 @@
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2'
 import { isInTown } from './targeting.js'
 import { creatorEmail } from './creatorEmail.js'
+import { fetchImage } from './fetchImage.js'
 
 interface ServiceAccount {
     client_email: string
@@ -248,26 +249,19 @@ async function emailAdmins(emails: string[], subject: string, rows: [string, unk
  * a few seconds, 3 MB at most; on any failure the email just links the image.
  */
 async function inlineImage(url: unknown, id: string): Promise<Attachment | null> {
-    if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return null
-    const ctl = new AbortController()
-    const timer = setTimeout(() => ctl.abort(), 6000)
-    try {
-        const res = await fetch(url, { signal: ctl.signal })
-        const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
-        if (!res.ok || !['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(type)) return null
-        const bytes = new Uint8Array(await res.arrayBuffer())
-        if (bytes.length > 3 * 1024 * 1024) return null
+    if (typeof url !== 'string') return null
+    const img = await fetchImage(url, {
+        types: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+        maxBytes: 3 * 1024 * 1024
+    })
+    if (!img) return null
+    const { type, bytes } = img
 
-        let binary = ''
-        for (let i = 0; i < bytes.length; i += 0x8000) {
-            binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-        }
-        return { filename: `${id}.${type.split('/')[1]}`, content: btoa(binary), content_id: id, content_type: type }
-    } catch {
-        return null
-    } finally {
-        clearTimeout(timer)
+    let binary = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
     }
+    return { filename: `${id}.${type.split('/')[1]}`, content: btoa(binary), content_id: id, content_type: type }
 }
 
 /**

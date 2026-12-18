@@ -3,6 +3,7 @@ import satori from 'satori'
 import { Resvg } from '@resvg/resvg-js'
 import { loadEvent } from './_lib/event.js'
 import { card, coverOf, dimensions } from './_lib/card.js'
+import { fetchImage } from '../supabase/functions/notify-town/fetchImage.js'
 
 /**
  * The picture that travels with a shared event: its photo inside a phone frame,
@@ -42,20 +43,8 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif']
 async function photo(event) {
     const url = coverOf(event)
     if (!url) return null
-    const ctl = new AbortController()
-    const timer = setTimeout(() => ctl.abort(), 6000)
-    try {
-        const res = await fetch(url, { signal: ctl.signal })
-        const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
-        if (!res.ok || !PHOTO_TYPES.includes(type)) return null
-        const bytes = Buffer.from(await res.arrayBuffer())
-        if (bytes.length > MAX_PHOTO_BYTES) return null
-        return `data:${type};base64,${bytes.toString('base64')}`
-    } catch {
-        return null
-    } finally {
-        clearTimeout(timer)
-    }
+    const img = await fetchImage(url, { types: PHOTO_TYPES, maxBytes: MAX_PHOTO_BYTES })
+    return img && `data:${img.type};base64,${Buffer.from(img.bytes).toString('base64')}`
 }
 
 export default async function handler(req, res) {

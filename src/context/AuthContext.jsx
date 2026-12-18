@@ -89,6 +89,14 @@ export const AuthProvider = ({ children }) => {
 
     // Sign out function
     const signOut = async () => {
+        // Drop this device's FCM token first (needs the session for RLS), or an
+        // admin's phone keeps getting submission pushes after logging out.
+        // push_enabled stays, so refreshPushToken() re-registers on next login.
+        // Never let it block the logout.
+        if (session?.user?.id) {
+            await supabase.from('users').update({ push_token: null }).eq('id', session.user.id)
+                .then(() => {}, () => {})
+        }
         await supabase.auth.signOut()
         setSession(null)
         setUserProfile(null)

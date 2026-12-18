@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "check": "node scripts/check-nearest-town.mjs && node scripts/check-targeting.mjs && node scripts/check-event-order.mjs && node scripts/check-recurrence.mjs && node scripts/check-categories.mjs && node scripts/check-end-date.mjs && node scripts/check-now-filters.mjs && node scripts/check-creator-email.mjs",
+    "check": "node scripts/check-nearest-town.mjs && node scripts/check-targeting.mjs && node scripts/check-event-order.mjs && node scripts/check-recurrence.mjs && node scripts/check-categories.mjs && node scripts/check-end-date.mjs && node scripts/check-now-filters.mjs && node scripts/check-creator-email.mjs && node scripts/check-fetch-image.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -18,7 +18,7 @@
     "@capacitor/push-notifications": "^8.1.2",
     "@capacitor/share": "^8.0.3",
     "@capawesome/capacitor-app-update": "8.1.0",
-    "@capgo/capacitor-social-login": "8.7.13",
+    "@capgo/capacitor-social-login": "^8.7.13",
     "@resvg/resvg-js": "^2.6.2",
     "@supabase/supabase-js": "^2.90.1",
     "@vercel/analytics": "^2.0.1",
